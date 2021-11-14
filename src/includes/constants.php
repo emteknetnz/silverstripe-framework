@@ -199,6 +199,13 @@ if (defined('CUSTOM_INCLUDE_PATH')) {
 if (!defined('TEMP_PATH')) {
     if (defined('TEMP_FOLDER')) {
         define('TEMP_PATH', TEMP_FOLDER);
+    } elseif ($path = Environment::getEnv('SS_TEMP_PATH')) {
+        // If path is relative, rewrite it to be relative to BASE_PATH - as web requests are relative to
+        // public/index.php, and we don't want the TEMP_PATH to be inside the public/ directory by default
+        if (ltrim($path, DIRECTORY_SEPARATOR) === $path) {
+            $path = BASE_PATH . DIRECTORY_SEPARATOR . $path;
+        }
+        define('TEMP_PATH', $path);
     } else {
         define('TEMP_PATH', TempFolder::getTempFolder(BASE_PATH));
     }
