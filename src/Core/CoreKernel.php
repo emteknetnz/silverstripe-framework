@@ -30,6 +30,8 @@ use SilverStripe\View\ThemeManifest;
 use SilverStripe\View\ThemeResourceLoader;
 use SilverStripe\Dev\Deprecation;
 
+// trigger build
+
 /**
  * Simple Kernel container
  */
