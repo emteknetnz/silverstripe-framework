@@ -6,6 +6,4 @@ on:
 
 jobs:
   ci:
-    uses: silverstripe/github-actions-ci-cd/.github/workflows/ci.yml@0.1.11
-
-# testing https://github.com/silverstripe/silverstripe-framework/pull/10138
+    uses: emteknetnz/github-actions-ci-cd/.github/workflows/ci.yml@dynamic
