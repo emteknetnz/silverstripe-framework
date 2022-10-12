@@ -329,7 +329,7 @@ if (class_exists(IsEqualCanonicalizing::class)) {
             }
 
             if (class_exists(Cookie::class)) {
-                Cookie::config()->update('report_errors', false);
+                Cookie::config()->merge('report_errors', false);
             }
 
             if (class_exists(RootURLController::class)) {
@@ -356,7 +356,7 @@ if (class_exists(IsEqualCanonicalizing::class)) {
 
             // turn off template debugging
             if (class_exists(SSViewer::class)) {
-                SSViewer::config()->update('source_file_comments', false);
+                SSViewer::config()->merge('source_file_comments', false);
             }
 
             // Set up the test mailer
@@ -1207,7 +1207,7 @@ if (class_exists(IsEqualCanonicalizing::class)) {
             if (strpos($themeBaseDir ?? '', BASE_PATH) === 0) {
                 $themeBaseDir = substr($themeBaseDir ?? '', strlen(BASE_PATH));
             }
-            SSViewer::config()->update('theme_enabled', true);
+            SSViewer::config()->merge('theme_enabled', true);
             SSViewer::set_themes([$themeBaseDir . '/themes/' . $theme, '$default']);
 
             try {
@@ -1650,7 +1650,7 @@ class SapphireTest extends PHPUnit_Framework_TestCase implements TestOnly
         }
 
         if (class_exists(Cookie::class)) {
-            Cookie::config()->update('report_errors', false);
+            Cookie::config()->merge('report_errors', false);
         }
 
         if (class_exists(RootURLController::class)) {
@@ -1677,7 +1677,7 @@ class SapphireTest extends PHPUnit_Framework_TestCase implements TestOnly
 
         // turn off template debugging
         if (class_exists(SSViewer::class)) {
-            SSViewer::config()->update('source_file_comments', false);
+            SSViewer::config()->merge('source_file_comments', false);
         }
 
         // Set up the test mailer
@@ -2557,7 +2557,7 @@ class SapphireTest extends PHPUnit_Framework_TestCase implements TestOnly
         if (strpos($themeBaseDir ?? '', BASE_PATH) === 0) {
             $themeBaseDir = substr($themeBaseDir ?? '', strlen(BASE_PATH));
         }
-        SSViewer::config()->update('theme_enabled', true);
+        SSViewer::config()->merge('theme_enabled', true);
         SSViewer::set_themes([$themeBaseDir . '/themes/' . $theme, '$default']);
 
         try {
