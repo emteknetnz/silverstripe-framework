@@ -16,4 +16,4 @@ ShortcodeParser::get('default')
     ->register('embed', [EmbedShortcodeProvider::class, 'handle_shortcode']);
 
 // Set to 5.0.0 to show APIs marked for removal at that version
-Deprecation::notification_version('4.0.0');
+Deprecation::notification_version('5.0.0');
