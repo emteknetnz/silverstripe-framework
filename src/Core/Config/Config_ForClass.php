@@ -46,7 +46,7 @@ class Config_ForClass
      */
     public function update($name, $value)
     {
-        Deprecation::notice('5.0', 'Use merge() instead');
+        #Deprecation::notice('5.0', 'Use merge() instead');
         return $this->merge($name, $value);
     }
 
