@@ -309,7 +309,14 @@ if (class_exists(IsEqualCanonicalizing::class)) {
                 file_put_contents($fn, '');
             }
             $c = file_get_contents($fn);
+            $c .= "# Class::method():";
             $c .= "$cl::$m()\n";
+            $c .= "# CPU:\n";
+            $c .= shell_exec('if [ $(which mpstat) ]; then mpstat; else echo "no mpstat"; fi');
+            $c .= "# Memory:\n";
+            $c .= shell_exec('free -t');
+            $c .= "# Disk:\n";
+            $c .= shell_exec('df -H');
             file_put_contents($fn, $c);
 
             if (!defined('FRAMEWORK_PATH')) {
