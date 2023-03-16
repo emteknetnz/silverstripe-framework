@@ -291,6 +291,17 @@ if (class_exists(IsEqualCanonicalizing::class)) {
             return $this->requireDefaultRecordsFrom;
         }
 
+        private function log($s)
+        {
+            $fn = BASE_PATH . '/artifacts/d.txt';
+            if (!file_exists($fn)) {
+                file_put_contents($fn, '');
+            }
+            $c = file_get_contents($fn);
+            $c = "$c\n$s";
+            file_put_contents($fn, $c);
+        }
+
         /**
          * Setup  the test.
          * Always sets up in order:
@@ -304,20 +315,20 @@ if (class_exists(IsEqualCanonicalizing::class)) {
         {
             $cl = static::class;
             $m = $this->getName();
-            $fn = BASE_PATH . '/artifacts/d.txt';
-            if (!file_exists($fn)) {
-                file_put_contents($fn, '');
-            }
-            $c = file_get_contents($fn);
-            $c .= "# Class::method():";
+            $c = "\n---------------------------------------------\n";
+            $c .= "\n# Class::method():\n";
             $c .= "$cl::$m()\n";
-            $c .= "# CPU:\n";
-            $c .= shell_exec('if [ $(which mpstat) ]; then mpstat; else echo "no mpstat"; fi');
-            $c .= "# Memory:\n";
-            $c .= shell_exec('free -t');
-            $c .= "# Disk:\n";
-            $c .= shell_exec('df -H');
-            file_put_contents($fn, $c);
+            $c .= "\n# Timestamp:\n";
+            $c .= time() . "\n";
+            // $c .= "\n# Processes:\n";
+            // $c .= shell_exec('top -b -n1 | head -n 30');
+            // $c .= "\n# CPU:\n";
+            // $c .= shell_exec('if [ $(which mpstat) ]; then mpstat; else echo "no mpstat"; fi');
+            // $c .= "\n# Memory:\n";
+            // $c .= shell_exec('free -t');
+            // $c .= "\n# Disk:\n";
+            // $c .= shell_exec('df -H');
+            $this->log($c);
 
             if (!defined('FRAMEWORK_PATH')) {
                 trigger_error(
@@ -641,6 +652,7 @@ if (class_exists(IsEqualCanonicalizing::class)) {
          */
         protected function tearDown(): void
         {
+            $this->log('SapphireTest::tearDown() start');
             // Reset mocked datetime
             if (class_exists(DBDatetime::class)) {
                 DBDatetime::clear_mock_now();
@@ -656,9 +668,11 @@ if (class_exists(IsEqualCanonicalizing::class)) {
                     $response->removeHeader('Location');
                 }
             }
+            $this->log('SapphireTest::tearDown() mid');
 
             // Call state helpers
             static::$state->tearDown($this);
+            $this->log('SapphireTest::tearDown() end');
         }
 
         /**
