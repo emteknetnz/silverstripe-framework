@@ -302,15 +302,14 @@ if (class_exists(IsEqualCanonicalizing::class)) {
          */
         protected function setUp(): void
         {
-            $c = static::class;
+            $cl = static::class;
             $m = $this->getName();
-            echo "\n$c::$m()";
-            $fn = '/var/www/d.txt';
+            $fn = BASE_PATH . '/artifacts/d.txt';
             if (!file_exists($fn)) {
                 file_put_contents($fn, '');
             }
             $c = file_get_contents($fn);
-            $c .= static::class. "\n";
+            $c .= "$cl::$m()\n";
             file_put_contents($fn, $c);
 
             if (!defined('FRAMEWORK_PATH')) {
