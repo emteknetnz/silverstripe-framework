@@ -39,6 +39,43 @@ class CoreKernel extends BaseKernel
         $this->validateDatabase();
 
         $this->setBooted(true);
+
+        // THIS WON'T WORK - NEED XDEBUG
+        // register_shutdown_function(function() {
+        //     $lasterror = error_get_last();
+        //     switch ($lasterror['type'])
+        //     {
+        //         case E_ERROR:
+        //         case E_CORE_ERROR:
+        //         case E_COMPILE_ERROR:
+        //         case E_USER_ERROR:
+        //         case E_RECOVERABLE_ERROR:
+        //         case E_CORE_WARNING:
+        //         case E_COMPILE_WARNING:
+        //         case E_PARSE:
+        //             $this->log(__FILE__ . ' SHUT DOWN FUNCTION!');
+        //             $backtrace = debug_backtrace(0, 250);
+        //             foreach ($backtrace as $a) {
+        //                 if (!isset($a['file']) || !isset($a['line'])) continue;
+        //                 $this->log($a['file'] . ":" . $a['line']);
+        //             }
+        //             $this->log('Error type was ' . $lasterror['type']);
+        //             break;
+        //         default;
+        //             break;
+        //     }
+        // });
+    }
+
+    private function log($s)
+    {
+        $fn = BASE_PATH . '/artifacts/d.txt';
+        if (!file_exists($fn)) {
+            file_put_contents($fn, '');
+        }
+        $c = file_get_contents($fn);
+        $c = "$c\n$s";
+        file_put_contents($fn, $c);
     }
 
     /**
