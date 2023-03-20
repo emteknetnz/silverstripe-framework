@@ -237,8 +237,8 @@ class Deprecation
         if (!Director::isDev()) {
             return false;
         }
-        $envVar = self::getEnv('SS_DEPRECATION_ENABLED');
         if (self::hasEnv('SS_DEPRECATION_ENABLED')) {
+            $envVar = self::getEnv('SS_DEPRECATION_ENABLED');
             return self::varAsBoolean($envVar);
         }
         return static::$currentlyEnabled;
