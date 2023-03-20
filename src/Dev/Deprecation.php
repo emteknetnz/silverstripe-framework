@@ -209,6 +209,7 @@ class Deprecation
      */
     public static function notice($atVersion, $string = '', $scope = Deprecation::SCOPE_METHOD)
     {
+        return;
         if (static::$inside_notice) {
             return;
         }
