@@ -253,8 +253,8 @@ class Deprecation
                 return static::$env[$name];
             case  is_array($_ENV) && array_key_exists($name, $_ENV):
                 return $_ENV[$name];
-            case  is_array($_SERVER) && array_key_exists($name, $_SERVER):
-                return $_SERVER[$name];
+            // case  is_array($_SERVER) && array_key_exists($name, $_SERVER):
+            //     return $_SERVER[$name];
             default:
                 // not this
                 return getenv($name);
@@ -266,10 +266,12 @@ class Deprecation
      */
     private static function hasEnv(string $name): bool
     {
-        return array_key_exists($name, static::$env)
-            || is_array($_ENV) && array_key_exists($name, $_ENV)
-            || is_array($_SERVER) && array_key_exists($name, $_SERVER)
-            || getenv($name) !== false;
+        return
+            array_key_exists($name, static::$env) ||
+            is_array($_ENV) && array_key_exists($name, $_ENV) ||
+            // is_array($_SERVER) && array_key_exists($name, $_SERVER) ||
+            getenv($name) !== false
+        ;
     }
 
     /**
