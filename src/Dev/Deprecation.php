@@ -184,7 +184,8 @@ class Deprecation
         if (!Director::isDev()) {
             return false;
         }
-        return static::$is_enabled || Environment::getEnv('SS_DEPRECATION_ENABLED');
+        #return static::$is_enabled || Environment::getEnv('SS_DEPRECATION_ENABLED');
+        return static::$is_enabled;
     }
 
     /**
@@ -209,7 +210,6 @@ class Deprecation
      */
     public static function notice($atVersion, $string = '', $scope = Deprecation::SCOPE_METHOD)
     {
-        return;
         if (static::$inside_notice) {
             return;
         }
