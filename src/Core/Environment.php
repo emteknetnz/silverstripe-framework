@@ -187,18 +187,32 @@ class Environment
      */
     public static function getEnv($name)
     {
+        if (array_key_exists($name, self::$testGetEnvCache)) {
+            return self::$testGetEnvCache[$name];
+        }
+        $val = false;
         switch (true) {
             case  is_array(static::$env) && array_key_exists($name, static::$env):
-                return static::$env[$name];
+                $val = static::$env[$name];
+                break;
             case  is_array($_ENV) && array_key_exists($name, $_ENV):
-                return $_ENV[$name];
+                $val = $_ENV[$name];
+                break;
             case  is_array($_SERVER) && array_key_exists($name, $_SERVER):
-                return $_SERVER[$name];
+                $val = $_SERVER[$name];
+                break;
             default:
-                return false;
-                #return getenv($name);
+                // it's not this
+                $val = getenv($name);
+                break;
         }
+        if ($val !== false) {
+            self::$testGetEnvCache[$name] = $val;
+        }
+        return $val;
     }
+
+    private static $testGetEnvCache = [];
 
     /**
      * Set environment variable using php.ini syntax.
