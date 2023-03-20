@@ -1646,7 +1646,7 @@ class DataObject extends ViewableData implements DataObjectInterface, i18nEntity
 
             // If there's any relations that couldn't be saved before, save them now (we have an ID here)
             $this->writeRelations();
-            $this->onAfterWrite();
+            $this->onAfterWrite(); // <<<
 
             // Reset isChanged data
             // DBComposites properly bound to the parent record will also have their isChanged value reset
