@@ -248,16 +248,24 @@ class Deprecation
 
     private static function getEnv($name)
     {
-        if (is_array(static::$env) && array_key_exists($name, static::$env)) {
+        if (isset(static::$env[$name])) {
             return static::$env[$name];
-        } elseif (is_array($_ENV) && array_key_exists($name, $_ENV)) {
+        }
+        if (isset($_ENV[$name])) {
             return $_ENV[$name];
-        } elseif (is_array($_SERVER) && array_key_exists($name, $_SERVER)) {
+        }
+        if (isset($_SERVER[$name])) {
             return $_SERVER[$name];
         }
+        // if (is_array(static::$env) && array_key_exists($name, static::$env)) {
+        //     return static::$env[$name];
+        // } elseif (is_array($_ENV) && array_key_exists($name, $_ENV)) {
+        //     return $_ENV[$name];
+        // } elseif (is_array($_SERVER) && array_key_exists($name, $_SERVER)) {
+        //     return $_SERVER[$name];
+        // }
         return getenv($name);
         // switch (true) {
-
         //     // case  is_array(static::$env) && array_key_exists($name, static::$env):
         //     //     return static::$env[$name];
         //     // case  is_array($_ENV) && array_key_exists($name, $_ENV):
