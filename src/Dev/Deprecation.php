@@ -5,35 +5,18 @@ namespace SilverStripe\Dev;
 use BadMethodCallException;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Environment;
+use SilverStripe\Core\Injector\InjectionCreator;
 use SilverStripe\Core\Injector\InjectorLoader;
 use SilverStripe\Core\Manifest\Module;
 
 /**
- * Handles raising an notice when accessing a deprecated method
+ * Handles raising an notice when accessing a deprecated method, class, configuration, or behaviour.
  *
- * A pattern used in SilverStripe when deprecating a method is to add something like
- *   user_error('This method is deprecated', E_USER_NOTICE);
- * to the method
- *
- * However sometimes we want to mark that a method will be deprecated in some future version and shouldn't be used in
+ * Sometimes we want to mark that a method will be deprecated in some future version and shouldn't be used in
  * new code, but not forbid in the current version - for instance when that method is still heavily used in framework
  * or cms.
  *
- * This class abstracts the above pattern and adds a way to do that.
- *
- * Each call to notice passes a version that the notice will be valid from. Additionally this class has a notion of the
- * version it should use when deciding whether to raise the notice. If that version is equal to or greater than the
- * notices version (and SilverStripe is in dev mode) a deprecation message will be raised.
- *
- * Normally the checking version will be the release version of SilverStripe, but a developer can choose to set it to a
- * future version, to see how their code will behave in future versions.
- *
- * Modules can also set the version for calls they make - either setting it to a future version in order to ensure
- * forwards compatibility or setting it backwards if a module has not yet removed references to deprecated methods.
- *
- * When set per-module, only direct calls to deprecated methods from those modules are considered - if the module
- * calls a non-module method which then calls a deprecated method, that call will use the global check version, not
- * the module specific check version.
+ * See https://docs.silverstripe.org/en/contributing/release_process/#deprecation
  */
 class Deprecation
 {
@@ -58,19 +41,9 @@ class Deprecation
      * must be available before this to avoid infinite loops.
      *
      * @var boolean|null
-     * @deprecated 4.12.0 Use $is_enabled instead
+     * @deprecated 4.12.0 Use $currentlyEnabled instead
      */
     protected static $enabled = null;
-
-    /**
-     * Must be configured outside of the config API, as deprecation API
-     * must be available before this to avoid infinite loops.
-     *
-     * This will be overriden by the SS_DEPRECATION_ENABLED environment if present
-     *
-     * @internal - Marked as internal so this and other private static's are not treated as config
-     */
-    private static bool $is_enabled = false;
 
     /**
      * @var array
@@ -79,39 +52,106 @@ class Deprecation
     protected static $module_version_overrides = [];
 
     /**
-     * @internal
-     */
-    private static bool $inside_notice = false;
-
-    /**
      * @var array
      * @deprecated 4.12.0 Will be removed without equivalent functionality to replace it
      */
     public static $notice_level = E_USER_DEPRECATED;
 
     /**
-     * Buffer of user_errors to be raised when enabled() is called
+     * Must be configured outside of the config API, as deprecation API
+     * must be available before this to avoid infinite loops.
      *
-     * This is used when setting deprecated config via yaml, before Deprecation::enable() has been called in _config.php
-     * Deprecated config set via yaml will only be shown in the browser when using ?flush=1
-     * It will not show in CLI when running dev/build flush=1
+     * This will be overriden by the SS_DEPRECATION_ENABLED environment variable if present
+     *
+     * @internal - Marked as internal so this and other private static's are not treated as config
+     */
+    private static bool $currentlyEnabled = false;
+
+    /**
+     * @internal
+     */
+    private static bool $shouldShowForHttp = false;
+
+    /**
+     * @internal
+     */
+    private static bool $shouldShowForCli = true;
+
+    /**
+     * @internal
+     */
+    private static bool $insideNotice = false;
+
+    /**
+     * @internal
+     */
+    private static bool $insideWithNoReplacement = false;
+
+    /**
+     * @internal
+     */
+    private static bool $isTriggeringError = false;
+
+    /**
+     * Buffer of user_errors to be raised
      *
      * @internal
      */
-    private static array $user_error_message_buffer = [];
+    private static array $userErrorMessageBuffer = [];
 
-    public static function enable(): void
+    /**
+     * @internal
+     */
+    private static bool $haveSetShutdownFunction = false;
+
+    /**
+     * @internal
+     */
+    private static bool $showNoReplacementNotices = false;
+
+    /**
+     * Enable throwing deprecation warnings. By default, this excludes warnings for
+     * deprecated code which is called by core Silverstripe modules.
+     *
+     * This will be overriden by the SS_DEPRECATION_ENABLED environment variable if present.
+     *
+     * @param bool $showNoReplacementNotices If true, deprecation warnings will also be thrown
+     * for deprecated code which is called by core Silverstripe modules.
+     */
+    public static function enable(bool $showNoReplacementNotices = false): void
     {
-        static::$is_enabled = true;
-        foreach (self::$user_error_message_buffer as $message) {
-            user_error($message, E_USER_DEPRECATED);
-        }
-        self::$user_error_message_buffer = [];
+        static::$currentlyEnabled = true;
+        static::$showNoReplacementNotices = $showNoReplacementNotices;
     }
 
+    /**
+     * Disable throwing deprecation warnings.
+     *
+     * This will be overriden by the SS_DEPRECATION_ENABLED environment variable if present.
+     */
     public static function disable(): void
     {
-        static::$is_enabled = false;
+        static::$currentlyEnabled = false;
+    }
+
+    /**
+     * Used to wrap deprecated methods and deprecated config get()/set() that will be removed
+     * in the next major version with no replacement. This is done to surpress deprecation notices
+     * by for calls from the vendor dir to deprecated code that projects have no ability to change
+     *
+     * @return mixed
+     */
+    public static function withNoReplacement(callable $func)
+    {
+        if (self::$insideWithNoReplacement) {
+            return $func();
+        }
+        self::$insideWithNoReplacement = true;
+        try {
+            return $func();
+        } finally {
+            self::$insideWithNoReplacement = false;
+        }
     }
 
     /**
@@ -159,12 +199,25 @@ class Deprecation
         if (!$level) {
             $level = 1;
         }
-        $called = $backtrace ? $backtrace[$level] : [];
-
-        if (isset($called['class'])) {
-            return $called['class'] . $called['type'] . $called['function'];
+        $newLevel = $level;
+        // handle closures inside withNoReplacement()
+        if (self::$insideWithNoReplacement
+            && substr($backtrace[$newLevel]['function'], -strlen('{closure}')) === '{closure}'
+        ) {
+            $newLevel = $newLevel + 2;
         }
-        return $called['function'] ?? '';
+        // handle call_user_func
+        if ($level === 4 && strpos($backtrace[2]['function'] ?? '', 'call_user_func') !== false) {
+            $newLevel = 5;
+        } elseif (strpos($backtrace[$level]['function'] ?? '', 'call_user_func') !== false) {
+            $newLevel = $level + 1;
+        }
+        // handle InjectionCreator
+        if ($level == 4 && ($backtrace[$newLevel]['class'] ?? '') === InjectionCreator::class) {
+            $newLevel = $newLevel + 4;
+        }
+        $called = $backtrace[$newLevel] ?? [];
+        return ($called['class'] ?? '') . ($called['type'] ?? '') . ($called['function'] ?? '');
     }
 
     /**
@@ -179,13 +232,16 @@ class Deprecation
         // noop
     }
 
-    private static function get_is_enabled(): bool
+    public static function isEnabled(): bool
     {
         if (!Director::isDev()) {
             return false;
         }
-        return static::$is_enabled || getenv('SS_DEPRECATION_ENABLED');
-        # return static::$is_enabled || Environment::getEnv('SS_DEPRECATION_ENABLED');
+        $envVar = Environment::getEnv('SS_DEPRECATION_ENABLED');
+        if (Environment::hasEnv('SS_DEPRECATION_ENABLED')) {
+            return self::varAsBoolean($envVar);
+        }
+        return static::$currentlyEnabled;
     }
 
     /**
@@ -201,6 +257,88 @@ class Deprecation
     }
 
     /**
+     * If true, any E_USER_DEPRECATED errors should be treated as coming
+     * directly from this class.
+     */
+    public static function isTriggeringError(): bool
+    {
+        return self::$isTriggeringError;
+    }
+
+    /**
+     * Determine whether deprecation warnings should be included in HTTP responses.
+     * Does not affect logging.
+     *
+     * This will be overriden by the SS_DEPRECATION_SHOW_HTTP environment variable if present.
+     */
+    public static function setShouldShowForHttp(bool $value): void
+    {
+        self::$shouldShowForHttp = $value;
+    }
+
+    /**
+     * Determine whether deprecation warnings should be included in CLI responses.
+     * Does not affect logging.
+     *
+     * This will be overriden by the SS_DEPRECATION_SHOW_CLI environment variable if present.
+     */
+    public static function setShouldShowForCli(bool $value): void
+    {
+        self::$shouldShowForCli = $value;
+    }
+
+    /**
+     * If true, deprecation warnings should be included in HTTP responses.
+     * Does not affect logging.
+     */
+    public static function shouldShowForHttp(): bool
+    {
+        $envVar = Environment::getEnv('SS_DEPRECATION_SHOW_HTTP');
+        if (Environment::hasEnv('SS_DEPRECATION_SHOW_HTTP')) {
+            return self::varAsBoolean($envVar);
+        }
+        return self::$shouldShowForHttp;
+    }
+
+    /**
+     * If true, deprecation warnings should be included in CLI responses.
+     * Does not affect logging.
+     */
+    public static function shouldShowForCli(): bool
+    {
+        $envVar = Environment::getEnv('SS_DEPRECATION_SHOW_CLI');
+        if (Environment::hasEnv('SS_DEPRECATION_SHOW_CLI')) {
+            return self::varAsBoolean($envVar);
+        }
+        return self::$shouldShowForCli;
+    }
+
+    public static function outputNotices(): void
+    {
+        if (!self::isEnabled()) {
+            return;
+        }
+
+        $count = 0;
+        $origCount = count(self::$userErrorMessageBuffer);
+        while ($origCount > $count) {
+            $count++;
+            $arr = array_shift(self::$userErrorMessageBuffer);
+            $message = $arr['message'];
+            $calledInsideWithNoReplacement = $arr['calledInsideWithNoReplacement'];
+            if ($calledInsideWithNoReplacement && !self::$showNoReplacementNotices) {
+                continue;
+            }
+            self::$isTriggeringError = true;
+            user_error($message, E_USER_DEPRECATED);
+            self::$isTriggeringError = false;
+        }
+        // Make absolutely sure the buffer is empty - array_shift seems to leave an item in the array
+        // if we're not using numeric keys.
+        self::$userErrorMessageBuffer = [];
+    }
+
+    /**
      * Raise a notice indicating the method is deprecated if the version passed as the second argument is greater
      * than or equal to the check version set via ::notification_version
      *
@@ -210,50 +348,71 @@ class Deprecation
      */
     public static function notice($atVersion, $string = '', $scope = Deprecation::SCOPE_METHOD)
     {
-        if (static::$inside_notice) {
+        if (static::$insideNotice) {
             return;
         }
-        static::$inside_notice = true;
+        static::$insideNotice = true;
         // try block needs to wrap all code in case anything inside the try block
         // calls something else that calls Deprecation::notice()
         try {
+            $data = null;
             if ($scope === self::SCOPE_CONFIG) {
-                if (self::get_is_enabled()) {
-                    user_error($string, E_USER_DEPRECATED);
-                } else {
-                    self::$user_error_message_buffer[] = $string;
-                }
+                // Deprecated config set via yaml will only be shown in the browser when using ?flush=1
+                // It will not show in CLI when running dev/build flush=1
+                $data = [
+                    'key' => sha1($string),
+                    'message' => $string,
+                    'calledInsideWithNoReplacement' => self::$insideWithNoReplacement
+                ];
             } else {
-                if (!self::get_is_enabled()) {
-                    // Do not add to self::$user_error_message_buffer, as the backtrace is too expensive
+                if (!self::isEnabled()) {
+                    // Do not add to self::$userErrorMessageBuffer, as the backtrace is too expensive
                     return;
                 }
-    
+
                 // Getting a backtrace is slow, so we only do it if we need it
                 $backtrace = null;
-    
+
                 // Get the calling scope
                 if ($scope == Deprecation::SCOPE_METHOD) {
                     $backtrace = debug_backtrace(0);
-                    $caller = self::get_called_method_from_trace($backtrace);
+                    $caller = self::get_called_method_from_trace($backtrace, 1);
                 } elseif ($scope == Deprecation::SCOPE_CLASS) {
                     $backtrace = debug_backtrace(0);
                     $caller = isset($backtrace[1]['class']) ? $backtrace[1]['class'] : '(unknown)';
                 } else {
                     $caller = false;
                 }
-    
-                // Then raise the notice
+
                 if (substr($string, -1) != '.') {
                     $string .= ".";
                 }
 
-                $string .= " Called from " . self::get_called_method_from_trace($backtrace, 2) . '.';
+                $level = self::$insideWithNoReplacement ? 4 : 2;
+                $string .= " Called from " . self::get_called_method_from_trace($backtrace, $level) . '.';
 
                 if ($caller) {
-                    user_error($caller . ' is deprecated.' . ($string ? ' ' . $string : ''), E_USER_DEPRECATED);
-                } else {
-                    user_error($string, E_USER_DEPRECATED);
+                    $string = $caller . ' is deprecated.' . ($string ? ' ' . $string : '');
+                }
+                $data = [
+                    'key' => sha1($string),
+                    'message' => $string,
+                    'calledInsideWithNoReplacement' => self::$insideWithNoReplacement
+                ];
+            }
+            if ($data && !array_key_exists($data['key'], self::$userErrorMessageBuffer)) {
+                // Store de-duplicated data in a buffer to be outputted when outputNotices() is called
+                self::$userErrorMessageBuffer[$data['key']] = $data;
+
+                // Use a shutdown function rather than immediately calling user_error() so that notices
+                // do not interfere with setting session varibles i.e. headers already sent error
+                // it also means the deprecation notices appear below all phpunit output in CI
+                // which is far nicer than having it spliced between phpunit output
+                if (!self::$haveSetShutdownFunction && self::isEnabled()) {
+                    register_shutdown_function(function () {
+                        self::outputNotices();
+                    });
+                    self::$haveSetShutdownFunction = true;
                 }
             }
         } catch (BadMethodCallException $e) {
@@ -265,7 +424,7 @@ class Deprecation
                 throw $e;
             }
         } finally {
-            static::$inside_notice = false;
+            static::$insideNotice = false;
         }
     }
 
@@ -293,8 +452,30 @@ class Deprecation
         // noop
     }
 
-    public static function withNoReplacement(callable $func)
+    private static function varAsBoolean($val): bool
     {
-        return $func();
+        if (is_string($val)) {
+            $truthyStrings = [
+                'on',
+                'true',
+                '1',
+            ];
+
+            if (in_array(strtolower($val), $truthyStrings, true)) {
+                return true;
+            }
+
+            $falsyStrings = [
+                'off',
+                'false',
+                '0',
+            ];
+
+            if (in_array(strtolower($val), $falsyStrings, true)) {
+                return false;
+            }
+        }
+
+        return (bool) $val;
     }
 }
