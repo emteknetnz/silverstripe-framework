@@ -244,7 +244,7 @@ class Deprecation
         return static::$currentlyEnabled;
     }
 
-    private static $env = [];
+    protected static $env = [];
 
     private static function getEnv($name)
     {
@@ -323,8 +323,8 @@ class Deprecation
      */
     public static function shouldShowForHttp(): bool
     {
-        $envVar = Environment::getEnv('SS_DEPRECATION_SHOW_HTTP');
-        if (Environment::hasEnv('SS_DEPRECATION_SHOW_HTTP')) {
+        $envVar = self::getEnv('SS_DEPRECATION_SHOW_HTTP');
+        if (self::hasEnv('SS_DEPRECATION_SHOW_HTTP')) {
             return self::varAsBoolean($envVar);
         }
         return self::$shouldShowForHttp;
@@ -336,8 +336,8 @@ class Deprecation
      */
     public static function shouldShowForCli(): bool
     {
-        $envVar = Environment::getEnv('SS_DEPRECATION_SHOW_CLI');
-        if (Environment::hasEnv('SS_DEPRECATION_SHOW_CLI')) {
+        $envVar = self::getEnv('SS_DEPRECATION_SHOW_CLI');
+        if (self::hasEnv('SS_DEPRECATION_SHOW_CLI')) {
             return self::varAsBoolean($envVar);
         }
         return self::$shouldShowForCli;
