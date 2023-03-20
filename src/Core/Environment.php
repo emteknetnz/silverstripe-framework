@@ -195,7 +195,8 @@ class Environment
             case  is_array($_SERVER) && array_key_exists($name, $_SERVER):
                 return $_SERVER[$name];
             default:
-                return getenv($name);
+                return false;
+                #return getenv($name);
         }
     }
 

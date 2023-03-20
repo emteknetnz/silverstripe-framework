@@ -184,8 +184,7 @@ class Deprecation
         if (!Director::isDev()) {
             return false;
         }
-        #return static::$is_enabled || Environment::getEnv('SS_DEPRECATION_ENABLED');
-        return static::$is_enabled;
+        return static::$is_enabled || Environment::getEnv('SS_DEPRECATION_ENABLED');
     }
 
     /**
