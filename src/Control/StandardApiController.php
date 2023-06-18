@@ -19,22 +19,50 @@ class StandardApiController extends Controller
     // this would be a private static
     private $api_config = [
         'myendpoint' => [
+            // private would require a token or to be logged in
+            // token would by nature bypass MFA, so it ideally it would need to be not a true login
+            // but this could really mess with canView() checks and the like if not actually logged in
+            // so probably will need to do a log here.  But won't that spam with silverstripe/auditor style
+            // things that record logins?  Maybe it's fine, but it's something to consider. I guess that way
+            // you'll at least who'se API access with all the logins. Could do an extension for auditor if appropriate
+            // this simply records the access as 'api via token' in a db field somewhere, or just don't record at all
+            // write style API's with tokens really seem like they'll need to be logged in
+            'visibility' => 'public',
+            'type' => 'readOnly',
             'permission' => 'canView',
-            // this seems nicer in that it looks like the json resopnse
+            // could use this so don't need 'MyDataObject.' prefix on things
+            // is there a scenario where you wouldn't use a dataobject?
+            // could just default to DataObject if not specified if people only what to use controller methods
+            'dataClass' => 'MyDataObject',
+            // this seems nicer in that it looks like the json response
             // would require looping through it to get the "other_way_around" syntax
             'fields' => [
-                'lorem' => 'MyDataObject.Lorem',
-                'ipsum' => 'MyDataObject.Ipsum',
+                'lorem' => 'Lorem',
+                'ipsum' => 'Ipsum',
+                'email' => [
+                    // would need to support AND + OR syntax for permissions? or maybe just a single permission is fine
+                    // given there probably isn't a precident for this in the regular group style permission checks..?
+                    // would also need to support standard InGroup style permissions - this would be a phase 2 thing
+                    'permissions' => 'ADMIN',
+                    'field' => 'Email'
+                ],
                 'subdataobjects' => [
-                    // this syntax is nice since it gels with eager loading
-                    'something' => 'MyDataObject.SubDataObjects.something'
+                    'relation' => 'SubDataObjects',
+                    // would probably default this to true. seems like a phase 2 thing regardless
+                    'eagerLoad' => true,
+                    'fields' => [
+                        'something' => 'Something',
+                        'another_relation' => [
+                            // SubDataObject.AnotherRelation
+                            // this level of nesting is likely way too much for an API though
+                            'relation' => 'AnotherRelation',
+                            'fields' => [
+                                'else' => 'Else'
+                            ]
+                        ]
+                    ]
                 ],
                 'different-thing-key' => 'different_thing'
-            ],
-            // yeah nah, this is a bad idea. makes it flat though it's hard to read
-            'non_starter?' => [
-                'MyDataObject.lorem' => 'lorem',
-                'MyDataObject.ipsum' => 'ipsum'
             ],
             // this is better in that it makes to the ORM, though it's not as nice to read
             'other_way_around' => [
@@ -42,7 +70,7 @@ class StandardApiController extends Controller
                     'Lorem' => 'lorem',
                     'Ipsum' => 'ipsum',
                     'SubDataObjects' => [
-                        'something' => 'something'
+                        'Something' => 'something'
                     ],
                     'different_thing' => 'different-thing-key'
                 ]
@@ -50,11 +78,28 @@ class StandardApiController extends Controller
         ]
     ];
 
-    public function myendpoint_config(HTTPRequest $request): HTTPResponse
+    // this would be implemented in the framework app directory
+    // this implementation uses config, and is probably what I'll use
+    public function myendpoint(HTTPRequest $request): HTTPResponse
+    {
+        return $this->jsonResponseFromConfig('myendpoint');
+    }
+
+    public function different_thing()
+    {
+        return 'This is the value of different thing';
+    }
+
+    // ^ project app (would inherit everything in framework)
+    // ==========
+    // v framework
+
+    public function jsonResponseFromConfig(string $endpoint)
     {
         $ret = [];
         // using other way around for now, though would use nicer way later and do an initial loop to 'flip' it
-        foreach ($this->api_config['other_way_around'] as $do_class => $fields) {
+        // note I've since redone the normal config, so it should be easier to use without flipping
+        foreach ($this->api_config[$endpoint]['other_way_around'] as $do_class => $fields) {
             $dl = DataObject::get($do_class);
             $dl = $this->alterDataListByRequest($dl);
             foreach ($dl as $do) {
@@ -63,51 +108,37 @@ class StandardApiController extends Controller
                     continue;
                 }
                 $r = [];
-                // <<<<
+                foreach ($fields as $field => $label) {
+                    // would do permission check on the field here
+                    // would 
+                    // hardcoded for now, would loop all relations
+                    if ($field === 'SubDataObjects') {
+                        $relationFieldsToLabels = $label;
+                        $dl2 = $do->$field();
+                        $subdataobjects = [];
+                        foreach ($dl2 as $do2) {
+                            $subArr = [];
+                            foreach ($relationFieldsToLabels as $relationField => $relationLabel) {
+                                // would do permission check here ... this should possibly be recursive,
+                                // or just have a max depth of 3 like eager loading
+                                $subArr[$relationLabel] = $do2->$relationField;
+                            }
+                            $subdataobjects[] = $subArr;
+                        }
+                        $r[$label] = $subdataobjects;
+                    } else if ($field === 'different_thing') {
+                        // hardcoded for now, would do a method_exist() check normally
+                        $r[$label] = $this->$field();
+                    } else {
+                        // I don't think I can do a hasField check here because it may magically use __call()
+                        $r[$label] = $do->$field;
+                    }
+                }
+                $ret[] = $r;
             }
-        }
-    }
-
-    public function differet_thing()
-    {
-        // called via call_user_func()
-    }
-
-    // this would be implemented in the project app directory
-    public function myendpoint_manual(HTTPRequest $request): HTTPResponse
-    {
-        $ret = [];
-        // ORM - filter by request params
-        $dl = DataObject::get()->eagerLoad('SubDataObjects');
-        $dl = $this->alterDataListByRequest($dl);
-        // ORM - filter by permission based on the current authenticated user
-        // in the case of passing in a token, could need to authenticated within this controller?
-        // $al = $dl->standardApiCanViewPermissionCheck();
-        foreach ($dl as $do) {
-            $dl2 = $do->SubDataObjects()::get()->filter(['Title' => 'Some other filter']);
-            $subdataobjects = [];
-            // this is so trivially easy to do I really do question why you'd want to add
-            // a config layer for this, seems like over abstraction
-            foreach ($dl2 as $do2) {
-                $subdataobjects[] = [
-                    'something' => $do2->something
-                ];
-            }
-            $ret[] = [
-                // if we were to do field level filtering, it would need to happen at this level
-                // that alone could be why we'd want to do this with config instead of manually
-                // also just straight up $do->canView() needs to happen here
-                'lorem' => $do->lorem,
-                'ipsum' => $do->ipsum,
-                'subdataobjects' => $subdataobjects
-            ];
         }
         return $this->jsonResponse($ret);
     }
-
-    // ^ project app
-    // ==========
-    // v framework
 
     // this could also live on DataList to change syntax, though it's debatable due to the use of $request
     // syntaix is probably nicer on DataList though
