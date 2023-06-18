@@ -12,6 +12,13 @@ class SubDataObject extends DataObject {};
 
 class StandardApiController extends Controller
 {
+    // these constants have short strings cos being config it can be done in yml
+    public const VISIBILITY_PUBLIC = 'public';
+    public const VISIBILITY_PRIVATE = 'private';
+    public const TYPE_READ_ONLY = 'readonly';
+    public const TYPE_WRITE_ONLY = 'writeonly';
+    public const TYPE_READWRITE = 'readwrite';
+
     private static $allowed_actions = [
         'myendpoint',
     ];
@@ -27,8 +34,9 @@ class StandardApiController extends Controller
             // you'll at least who'se API access with all the logins. Could do an extension for auditor if appropriate
             // this simply records the access as 'api via token' in a db field somewhere, or just don't record at all
             // write style API's with tokens really seem like they'll need to be logged in
-            'visibility' => 'public',
-            'type' => 'readOnly',
+            'visibility' => StandardApiController::VISIBILITY_PUBLIC,
+            'type' => StandardApiController::TYPE_READ_ONLY,
+            // this top level permission means it will run canView() checks on ALL dataobjects returned
             'permission' => 'canView',
             // could use this so don't need 'MyDataObject.' prefix on things
             // is there a scenario where you wouldn't use a dataobject?
@@ -62,6 +70,9 @@ class StandardApiController extends Controller
                         ]
                     ]
                 ],
+                // by default call a method on this controller
+                // could probably make it also allow MyNameSpace\MyClass::myMethod() static calls
+                // though this is kind of encourage spaghetti code, so maybe not
                 'different-thing-key' => 'different_thing'
             ],
             // this is better in that it makes to the ORM, though it's not as nice to read
@@ -115,8 +126,13 @@ class StandardApiController extends Controller
                     if ($field === 'SubDataObjects') {
                         $relationFieldsToLabels = $label;
                         $dl2 = $do->$field();
+                        // should also call $this->alterDataListByRequest($dl2) here, though would need to work out
+                        // how to filter the nested things.  probably just f
                         $subdataobjects = [];
                         foreach ($dl2 as $do2) {
+                            if (!$do2->canView()) {
+                                return;
+                            }
                             $subArr = [];
                             foreach ($relationFieldsToLabels as $relationField => $relationLabel) {
                                 // would do permission check here ... this should possibly be recursive,
@@ -144,13 +160,21 @@ class StandardApiController extends Controller
     // syntaix is probably nicer on DataList though
     // for now it's easier to just have everything in one file
     // could in theory also allow ArrayList, though I think I prefer the idea of just using DataList
-    public function alterDataListByRequest(DataList $list): DataList
+    private function alterDataListByRequest(DataList $list): DataList
     {
         $request = $this->getRequest();
+        // ?filter[email:StartsWith]=bob&filter[firstname]=Bob&filter[subdataobjects.something:EndsWith]=nested
         $filter = $request->getVar('filter');
+        // ?sort=email / ?sort=-email / &sortdir=desc / ?sort=email%20desc
+        // need to be careful not to allow sql injection here. default sort() method should be fine
         $sort = $request->getVar('sort');
+        // either this
         $limit = $request->getVar('limit');
         $offset = $request->getVar('offset');
+        // or this (probably this)
+        // deafult of, 10 (seems too low)? and default max of 100, though configurable to higher?
+        $perPage = $request->getVar('per_page'); // traslates to limit
+        $page = $request->getVar('page'); // translates to offset = per_page * page
         if ($filter) {
             $list = $list->filter($filter);
         }
@@ -183,18 +207,4 @@ class StandardApiController extends Controller
         $response->addHeader('Cache-Control', 'max-age=3600, must-revalidate');
         $response->addHeader('Expires', gmdate('D, d M Y H:i:s', time() + 3600) . ' GMT');
     }
-
-    // // hardcoded to canView for now
-    // private function filterByPermission(iterable $iterable): Arraylist
-    // {
-    //     $ret = [];
-    //     foreach($iterable as $key => $val) {
-    //         if (is_iterable($val)) {
-    //             $ret[$key] = $this->convertToNestedArrays($val);
-    //         } else {
-    //             $ret[$key] = $val;
-    //         }
-    //     }
-    //     return $ret;
-    // }
 }
