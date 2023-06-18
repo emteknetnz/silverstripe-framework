@@ -15,9 +15,9 @@ class StandardApiController extends Controller
     // these constants have short strings cos being config it can be done in yml
     public const VISIBILITY_PUBLIC = 'public';
     public const VISIBILITY_PRIVATE = 'private';
-    public const TYPE_READ_ONLY = 'readonly';
-    public const TYPE_WRITE_ONLY = 'writeonly';
-    public const TYPE_READWRITE = 'readwrite';
+    public const TYPE_READ_ONLY = 'read_only';
+    public const TYPE_WRITE_ONLY = 'write_only';
+    public const TYPE_READ_WRITE = 'read_write';
 
     private static $allowed_actions = [
         'myendpoint',
