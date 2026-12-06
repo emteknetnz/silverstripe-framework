@@ -11,3 +11,18 @@ SilverStripe\Admin\Api\ResourceRegistry:
       module: framework
       name: members
       permission: CMS_ACCESS_SecurityAdmin
+SilverStripe\Admin\Api\ApiController:
+  resource_handlers:
+    - module: framework
+      name: sudo-mode
+      handler: SilverStripe\Admin\Api\SudoModeHandler
+SilverStripe\Admin\Api\ActionRegistry:
+  actions:
+    - name: change-password
+      classes: [SilverStripe\Security\Member]
+      can: canEdit
+      handler: SilverStripe\Admin\Api\ChangePasswordHandler
+    - name: set-password
+      classes: [SilverStripe\Security\Member]
+      can: canEdit
+      handler: SilverStripe\Admin\Api\SetPasswordHandler
