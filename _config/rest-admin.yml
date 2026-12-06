@@ -1,0 +1,13 @@
+---
+Name: framework-rest-admin
+---
+SilverStripe\Admin\Api\ResourceRegistry:
+  served_classes:
+    - class: SilverStripe\Security\Group
+      module: framework
+      name: groups
+      context_only: true
+    - class: SilverStripe\Security\Member
+      module: framework
+      name: members
+      permission: CMS_ACCESS_SecurityAdmin

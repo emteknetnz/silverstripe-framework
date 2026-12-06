@@ -720,6 +720,17 @@ class TreeDropdownField extends FormField implements HasOneRelationFieldInterfac
     }
 
     /**
+     * The records this field offers: the source class, less what the filter function refuses.
+     * The admin API reads it to answer picker option requests and to check saved IDs.
+     */
+    public function getOptionSource(): SS_List
+    {
+        $list = DataObject::get($this->getSourceObject());
+        $filter = $this->getFilterFunction();
+        return $filter ? $list->filterByCallback($filter) : $list;
+    }
+
+    /**
      * Flattens a given list of children array items, so the data is no longer
      * structured in a hierarchy
      *
