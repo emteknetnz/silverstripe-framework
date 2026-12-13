@@ -64,7 +64,7 @@ class EmbedContainer implements Embeddable
 
         // Default media
         return ModuleResourceLoader::resourceURL(
-            'silverstripe/asset-admin:client/dist/images/icon_file.png'
+            'silverstripe/asset-admin:client/static/images/icon_file.png'
         );
     }
 

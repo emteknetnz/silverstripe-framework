@@ -25,7 +25,7 @@ class EmbedContainerTest extends EmbedUnitTest
         $this->assertSame('https://www.youtube.com/watch?v=iRXJXaLV0n4', $container->getPreviewURL());
         $container = $this->getFallbackEmbedContainer();
         if (class_exists(AssetAdmin::class)) {
-            $this->assertStringContainsString('client/dist/images/icon_file.png', $container->getPreviewURL());
+            $this->assertStringContainsString('client/static/images/icon_file.png', $container->getPreviewURL());
         }
     }
 

@@ -41,7 +41,6 @@ class CMSSecurity extends Security
 
         if (ModuleLoader::getModule('silverstripe/admin')) {
             // Core styles / vendor scripts
-            Requirements::javascript('silverstripe/admin: client/dist/js/vendor.js');
             Requirements::css('silverstripe/admin: client/dist/styles/bundle.css');
         }
     }
