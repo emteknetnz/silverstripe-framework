@@ -140,6 +140,11 @@ class Permission extends DataObject implements TemplateGlobalProvider, Resettabl
     private static $cache_permissions = [];
 
     /**
+     * @var callable|null
+     */
+    private static $checkObserver = null;
+
+    /**
      * Flush the permission cache, for example if you have edited group membership or a permission record.
      */
     public static function reset()
@@ -161,6 +166,23 @@ class Permission extends DataObject implements TemplateGlobalProvider, Resettabl
      *  disabled, TRUE will be returned if the permission does not exist at all.
      */
     public static function checkMember($member, $code, $arg = "any", $strict = true)
+    {
+        $result = Permission::checkMemberUnobserved($member, $code, $arg, $strict);
+        if (Permission::$checkObserver !== null) {
+            (Permission::$checkObserver)($code, $result);
+        }
+        return $result;
+    }
+
+    /**
+     * Sets a callable that gets the code and the result of each checkMember() call, or null to stop.
+     */
+    public static function observeChecks(?callable $observer): void
+    {
+        Permission::$checkObserver = $observer;
+    }
+
+    private static function checkMemberUnobserved($member, $code, $arg = "any", $strict = true)
     {
         if (!$member) {
             $member = Security::getCurrentUser();
