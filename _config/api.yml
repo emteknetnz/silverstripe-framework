@@ -1,0 +1,28 @@
+---
+Name: frameworkapi
+---
+SilverStripe\Admin\Api\ResourceRegistry:
+  served_classes:
+    - class: SilverStripe\Security\Member
+    - class: SilverStripe\Security\Group
+    - class: SilverStripe\Security\PermissionRole
+SilverStripe\Admin\Api\ActionRegistry:
+  actions:
+    - name: change-password
+      classes: [SilverStripe\Security\Member]
+      can: canEdit
+      handler: SilverStripe\Admin\Api\ChangePasswordHandler
+    - name: set-password
+      classes: [SilverStripe\Security\Member]
+      can: canEdit
+      handler: SilverStripe\Admin\Api\SetPasswordHandler
+    - name: unlock
+      classes: [SilverStripe\Security\Member]
+      can: canEdit
+      handler: SilverStripe\Admin\Api\UnlockMemberHandler
+    - name: password-strength
+      classes: [SilverStripe\Security\Member]
+      can: canView
+      collection: true
+      needs_body: true
+      handler: SilverStripe\Admin\Api\PasswordStrengthHandler

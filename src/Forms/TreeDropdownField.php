@@ -313,6 +313,16 @@ class TreeDropdownField extends FormField implements HasOneRelationFieldInterfac
     }
 
     /**
+     * The records of the source object that pass the filter function, which the API offers as the candidates of the field.
+     */
+    public function getOptionSource(): SS_List
+    {
+        $list = DataObject::get($this->getSourceObject());
+        $filter = $this->getFilterFunction();
+        return $filter ? $list->filterByCallback($filter) : $list;
+    }
+
+    /**
      * Get the callback used to disable checkboxes for some items in the tree
      *
      * @return callable
