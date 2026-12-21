@@ -6,23 +6,23 @@ SilverStripe\Admin\Api\ResourceRegistry:
     - class: SilverStripe\Security\Member
     - class: SilverStripe\Security\Group
     - class: SilverStripe\Security\PermissionRole
-SilverStripe\Admin\Api\ActionRegistry:
-  actions:
+SilverStripe\Admin\Api\Operations\OperationRegistry:
+  operations:
     - name: change-password
       classes: [SilverStripe\Security\Member]
       can: canEdit
-      handler: SilverStripe\Admin\Api\ChangePasswordHandler
+      handler: SilverStripe\Admin\Api\Operations\ChangePasswordHandler
     - name: set-password
       classes: [SilverStripe\Security\Member]
       can: canEdit
-      handler: SilverStripe\Admin\Api\SetPasswordHandler
+      handler: SilverStripe\Admin\Api\Operations\SetPasswordHandler
     - name: unlock
       classes: [SilverStripe\Security\Member]
       can: canEdit
-      handler: SilverStripe\Admin\Api\UnlockMemberHandler
+      handler: SilverStripe\Admin\Api\Operations\UnlockMemberHandler
     - name: password-strength
       classes: [SilverStripe\Security\Member]
       can: canView
       collection: true
       needs_body: true
-      handler: SilverStripe\Admin\Api\PasswordStrengthHandler
+      handler: SilverStripe\Admin\Api\Operations\PasswordStrengthHandler
