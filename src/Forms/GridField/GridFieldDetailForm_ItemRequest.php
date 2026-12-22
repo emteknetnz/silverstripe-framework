@@ -290,41 +290,6 @@ class GridFieldDetailForm_ItemRequest extends RequestHandler
             $form->loadDataFrom(['ManyMany' => $extraData]);
         }
 
-        $toplevelController = $this->getToplevelController();
-        if ($toplevelController && $toplevelController instanceof AdminController) {
-            // Always show with base template (full width, no other panels),
-            // regardless of overloaded CMS controller templates.
-            $form->setTemplate([
-                'type' => 'Includes',
-                'SilverStripe\\Admin\\LeftAndMain_EditForm',
-            ]);
-            $form->addExtraClass('cms-content cms-edit-form center fill-height flexbox-area-grow');
-            $form->setAttribute('data-pjax-fragment', 'CurrentForm Content');
-            if ($form->Fields()->hasTabSet()) {
-                $form->Fields()->findOrMakeTab('Root')->setTemplate('SilverStripe\\Forms\\CMSTabSet');
-                $form->addExtraClass('cms-tabset');
-            }
-
-            $form->Backlink = $this->getBackLink();
-
-            // Ensure the correct validation response is returned for AJAX requests
-            $form->setValidationResponseCallback(function (ValidationResult $errors) use ($form) {
-                $request = $this->getRequest();
-                if (!$request->isAjax()) {
-                    return null;
-                }
-                $negotiator = $this->getResponseNegotiator($form->forTemplate());
-                return $negotiator->respond($request, [
-                    'ValidationResult' => function () use ($errors) {
-                        return $this->prepareDataForPjax([
-                            'isValid' => $errors->isValid(),
-                            'messages' => $errors->getMessages()
-                        ]);
-                    }
-                ]);
-            });
-        }
-
         $cb = $this->component->getItemEditFormCallback();
         if ($cb) {
             $cb($form, $this);
@@ -910,13 +875,7 @@ class GridFieldDetailForm_ItemRequest extends RequestHandler
             ]
         );
 
-        $toplevelController = $this->getToplevelController();
-        if ($toplevelController && $toplevelController instanceof AdminController) {
-            $backForm = $toplevelController->getEditForm();
-            $backForm->sessionMessage($message, 'good', ValidationResult::CAST_HTML);
-        } else {
-            $form->sessionMessage($message, 'good', ValidationResult::CAST_HTML);
-        }
+        $form->sessionMessage($message, 'good', ValidationResult::CAST_HTML);
 
         //when an item is deleted, redirect to the parent controller
         $controller = $this->getToplevelController();
@@ -1057,12 +1016,6 @@ class GridFieldDetailForm_ItemRequest extends RequestHandler
             },
             'CurrentForm' => function () use ($renderedForm) {
                 return $renderedForm;
-            },
-            'Breadcrumbs' => function () {
-                return $this->renderWith([
-                    'type' => 'Includes',
-                    'SilverStripe\\Admin\\CMSBreadcrumbs'
-                ]);
             },
             'ValidationResult' => function () {
                 // Assume valid by default, mirroring LeftAndMain's response negotiator

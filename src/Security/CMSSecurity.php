@@ -8,10 +8,8 @@ use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Convert;
-use SilverStripe\Core\Manifest\ModuleLoader;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBHTMLText;
-use SilverStripe\View\Requirements;
 use SilverStripe\View\SSViewer;
 
 /**
@@ -38,11 +36,6 @@ class CMSSecurity extends Security
 
         // Assign default cms theme and replace user-specified themes
         SSViewer::set_themes(LeftAndMain::config()->uninherited('admin_themes'));
-
-        if (ModuleLoader::getModule('silverstripe/admin')) {
-            // Core styles / vendor scripts
-            Requirements::css('silverstripe/admin: client/dist/styles/bundle.css');
-        }
     }
 
     public function login($request = null, $service = Authenticator::CMS_LOGIN)

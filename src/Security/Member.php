@@ -706,7 +706,7 @@ class Member extends DataObject
 
     /**
      * Returns the {@link RequiredFieldsValidator} instance for the Member object. This
-     * Validator is used when saving a {@link CMSProfileController} or added to
+     * Validator is used when saving a member or added to
      * any form responsible for saving a users data.
      *
      * To customize the required fields, add a {@link Extension} to member
