@@ -3,6 +3,8 @@
 namespace SilverStripe\Security;
 
 use SilverStripe\Admin\SecurityAdmin;
+use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
 use SilverStripe\Core\Convert;
 use SilverStripe\Forms\Validation\CompositeValidator;
 use SilverStripe\Forms\DropdownField;
@@ -238,7 +240,7 @@ class Group extends DataObject
                     ) . '<br />' .
                     sprintf(
                         '<a href="%s" class="add-role">%s</a>',
-                        SecurityAdmin::singleton()->Link('roles'),
+                        Controller::join_links(Director::baseURL(), SecurityAdmin::singleton()->Link('permission-roles')),
                         _t(__CLASS__ . '.RolesAddEditLink', 'Manage roles')
                     ) .
                     "</p>"

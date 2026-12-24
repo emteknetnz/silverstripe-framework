@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SilverStripe\Control\Controller;
 use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\Dev\FunctionalTest;
+use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\DataObject;
@@ -567,5 +568,29 @@ class GroupTest extends FunctionalTest
         $ordinaryGroup->write();
 
         $this->assertTrue($ordinaryGroup->canEdit($securityAdmin));
+    }
+
+    public function testManageRolesLinkGoesToThePermissionRolesList(): void
+    {
+        $this->logInWithPermission('ADMIN');
+        $role = new PermissionRole();
+        $role->Title = 'Link test role';
+        $role->write();
+        $group = new Group();
+        $group->Title = 'Link test group';
+        $group->write();
+        $literal = null;
+        foreach ($group->getCMSFields()->fieldByName('Root.Roles')->Fields() as $field) {
+            if ($field instanceof LiteralField) {
+                $literal = $field;
+            }
+        }
+        $this->assertInstanceOf(LiteralField::class, $literal);
+        $content = $literal->getContent();
+        $this->assertStringContainsString('Manage roles', $content);
+        $this->assertSame(1, preg_match('#<a href="([^"]*)" class="add-role">#', $content, $matches));
+        $this->assertStringStartsWith('/', $matches[1]);
+        $this->assertMatchesRegularExpression('#security/permission-roles/?$#', $matches[1]);
+        $this->assertDoesNotMatchRegularExpression('#security/roles/?$#', $matches[1]);
     }
 }
