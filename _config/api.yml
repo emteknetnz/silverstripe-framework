@@ -22,7 +22,7 @@ SilverStripe\Admin\Api\Operations\OperationRegistry:
       handler: SilverStripe\Admin\Api\Operations\UnlockMemberHandler
     - name: password-strength
       classes: [SilverStripe\Security\Member]
-      can: canView
+      permission: CMS_ACCESS
       collection: true
       needs_body: true
       handler: SilverStripe\Admin\Api\Operations\PasswordStrengthHandler
