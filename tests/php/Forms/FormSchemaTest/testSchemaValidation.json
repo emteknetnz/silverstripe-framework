@@ -132,7 +132,8 @@
               "class": "currency text"
             },
             "data": {
-                "maxlength": null
+                "maxlength": null,
+                "currencySymbol": "$"
             }
         },
         {

@@ -22,7 +22,7 @@ class MoneyField extends FormField
         CompositeFieldValidator::class,
     ];
 
-    protected $schemaDataType = 'MoneyField';
+    protected $schemaDataType = self::SCHEMA_DATA_TYPE_CUSTOM;
 
     /**
      * Limit the currencies

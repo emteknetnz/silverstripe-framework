@@ -32,6 +32,13 @@ class CurrencyField_Readonly extends ReadonlyField
         . "<input type=\"hidden\" name=\"" . $this->name . "\" value=\"" . $valforInput . "\" />";
     }
 
+    public function getSchemaDataDefaults()
+    {
+        $defaults = parent::getSchemaDataDefaults();
+        $defaults['data']['currencySymbol'] = DBCurrency::config()->uninherited('currency_symbol');
+        return $defaults;
+    }
+
     /**
      * This already is a readonly field.
      */

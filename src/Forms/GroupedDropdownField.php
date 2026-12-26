@@ -55,7 +55,7 @@ use SilverStripe\Model\ArrayData;
 class GroupedDropdownField extends DropdownField
 {
 
-    protected $schemaDataType = 'GroupedDropdownField';
+    protected $schemaDataType = 'SingleSelect';
 
     /**
      * Build a potentially nested fieldgroup
@@ -81,6 +81,34 @@ class GroupedDropdownField extends DropdownField
             'Title' => $valueOrGroup,
             'Options' => $options
         ]);
+    }
+
+    public function getSchemaStateDefaults()
+    {
+        $data = parent::getSchemaStateDefaults();
+        $disabled = $this->getDisabledItems();
+        $source = $this->getSource();
+        $options = [];
+        foreach (is_array($source) ? $source : [] as $valueOrGroup => $titleOrOptions) {
+            if (!is_array($titleOrOptions)) {
+                $options[] = [
+                    'value' => $valueOrGroup,
+                    'title' => $titleOrOptions,
+                    'disabled' => in_array($valueOrGroup, $disabled),
+                ];
+                continue;
+            }
+            foreach ($titleOrOptions as $value => $title) {
+                $options[] = [
+                    'value' => $value,
+                    'title' => $title,
+                    'disabled' => in_array($value, $disabled),
+                    'group' => (string) $valueOrGroup,
+                ];
+            }
+        }
+        $data['source'] = $options;
+        return $data;
     }
 
     public function Type()

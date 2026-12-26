@@ -212,7 +212,8 @@ class FormSchema
             $states[] = $fieldState;
 
             if ($field instanceof CompositeField) {
-                $subFields = $field->FieldList();
+                // FieldList() of a SelectionGroup holds customised copies that are no longer composites
+                $subFields = $field->getChildren();
                 $states = array_merge($states, $this->getFieldStates($subFields));
             }
 

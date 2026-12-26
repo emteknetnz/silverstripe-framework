@@ -3,6 +3,7 @@
 namespace SilverStripe\Forms\Tests;
 
 use SilverStripe\Forms\DropdownField;
+use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\HiddenField;
 use SilverStripe\Forms\NumericField;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
@@ -24,12 +25,10 @@ class MoneyFieldTest extends SapphireTest
     public function testSaveInto()
     {
         $testObject = new TestObject();
-
         $money = new DBMoney();
         $money->setAmount(123456.78);
         $money->setCurrency('EUR');
         $field = new MoneyField('MyMoney', 'MyMoney', $money);
-
         $field->saveInto($testObject);
         $this->assertEquals(123456.78, $testObject->MyMoney->getAmount());
         $this->assertEquals('EUR', $testObject->MyMoney->getCurrency());
@@ -38,15 +37,12 @@ class MoneyFieldTest extends SapphireTest
     public function testSetValueAsMoney()
     {
         $testObject = new TestObject();
-
         $field = new MoneyField('MyMoney', 'MyMoney');
         $field->setLocale('en_NZ');
-
         $money = new DBMoney();
         $money->setAmount(123456.78);
         $money->setCurrency('EUR');
         $field->setValue($money);
-
         $field->saveInto($testObject);
         $this->assertEquals(123456.78, $testObject->MyMoney->getAmount());
         $this->assertEquals('EUR', $testObject->MyMoney->getCurrency());
@@ -62,7 +58,6 @@ class MoneyFieldTest extends SapphireTest
             'Currency' => 'EUR',
             'Amount' => 123456.78
         ]);
-
         $field->saveInto($testObject);
         $this->assertEquals(123456.78, $testObject->MyMoney->getAmount());
         $this->assertEquals('EUR', $testObject->MyMoney->getCurrency());
@@ -79,7 +74,6 @@ class MoneyFieldTest extends SapphireTest
         $this->assertEquals('USD', $testObject->MyMoney->getCurrency());
         $this->assertEquals('1.01 USD', $field->dataValue());
         $this->assertEquals('US$1.01', $field->getFormattedValue());
-
         $testObject = new TestObject();
         $field = new MoneyField('MyMoney');
         $field->setLocale('en_NZ');
@@ -99,13 +93,11 @@ class MoneyFieldTest extends SapphireTest
     public function testSetValueViaSetter()
     {
         $o = new CustomSetter_Object();
-
         $f = new MoneyField('CustomMoney', 'Test Money Field');
         $f->setSubmittedValue([
             'Currency'=>'EUR',
             'Amount'=>123456.78
         ]);
-
         $f->saveInto($o);
         $this->assertEquals((2 * 123456.78), $o->MyMoney->getAmount());
         $this->assertEquals('EUR', $o->MyMoney->getCurrency());
@@ -115,14 +107,12 @@ class MoneyFieldTest extends SapphireTest
     {
         $field = new MoneyField('Money');
         $field->setAllowedCurrencies(['NZD', 'USD']);
-
         // Valid currency
         $field->setSubmittedValue([
             'Currency' => 'NZD',
             'Amount' => 123
         ]);
         $this->assertTrue($field->validate()->isValid());
-
         // Invalid currency
         $field->setSubmittedValue([
             'Currency' => 'EUR',
@@ -135,23 +125,16 @@ class MoneyFieldTest extends SapphireTest
     {
         $field = new MoneyField('Money');
         $field->setAllowedCurrencies(['NZD', 'USD']);
-
         $this->assertInstanceOf(DropdownField::class, $field->getCurrencyField());
         $this->assertEquals('Money[Currency]', $field->getCurrencyField()->getName());
-
         $field->setAllowedCurrencies(['USD']);
-
         $this->assertInstanceOf(HiddenField::class, $field->getCurrencyField());
         $this->assertEquals('Money[Currency]', $field->getCurrencyField()->getName());
-
         $field->setValue('123 NZD');
         $this->assertInstanceOf(TextField::class, $field->getCurrencyField());
-
         $field->setAllowedCurrencies(['NZD']);
         $this->assertInstanceOf(HiddenField::class, $field->getCurrencyField());
-
         $field->setAllowedCurrencies([]);
-
         $this->assertInstanceOf(TextField::class, $field->getCurrencyField());
         $this->assertEquals('Money[Currency]', $field->getCurrencyField()->getName());
     }
@@ -172,5 +155,12 @@ class MoneyFieldTest extends SapphireTest
             $field->getCurrencyField(),
         ];
         $this->assertSame($expected, $field->getValueForValidation());
+    }
+
+    public function testSchemaTypeIsCustom(): void
+    {
+        $field = MoneyField::create('Price');
+        $this->assertSame(FormField::SCHEMA_DATA_TYPE_CUSTOM, $field->getSchemaDataType());
+        $this->assertSame(FormField::SCHEMA_DATA_TYPE_CUSTOM, $field->getSchemaData()['schemaType']);
     }
 }

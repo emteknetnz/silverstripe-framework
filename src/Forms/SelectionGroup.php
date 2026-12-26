@@ -33,6 +33,9 @@ use SilverStripe\View\HTML;
  */
 class SelectionGroup extends CompositeField
 {
+    protected $schemaDataType = FormField::SCHEMA_DATA_TYPE_SINGLESELECT;
+
+    protected $schemaComponent = 'SelectionGroup';
 
     /**
      * Create a new selection group.
@@ -110,6 +113,19 @@ class SelectionGroup extends CompositeField
         }
 
         return new ArrayList($newItems);
+    }
+
+    /**
+     * The items are in data, and the children are one container per item, in the same order
+     */
+    public function getSchemaDataDefaults()
+    {
+        $defaults = parent::getSchemaDataDefaults();
+        $defaults['data']['items'] = [];
+        foreach ($this->getChildren() as $item) {
+            $defaults['data']['items'][] = ['value' => $item->getValue(), 'title' => $item->getTitle()];
+        }
+        return $defaults;
     }
 
     public function hasData()

@@ -418,6 +418,11 @@ trait SearchableDropdownTrait
             }
             /** @var DataObject $record */
             if (!$record->hasMethod($name)) {
+                if ($record->hasField($name)) {
+                    // A plain column holds the ID of the chosen record
+                    $record->$name = $ids[0] ?? 0;
+                    return;
+                }
                 throw new LogicException("Relation $name does not exist");
             }
             /** @var Relation $relationList */

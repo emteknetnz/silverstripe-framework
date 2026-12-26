@@ -13,6 +13,7 @@ use SilverStripe\Forms\FormField;
 use SilverStripe\ORM\Search\SearchContext;
 use SilverStripe\Security\SecurityToken;
 use SilverStripe\Forms\HiddenField;
+use LogicException;
 use stdClass;
 use SilverStripe\Forms\Form;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,8 +56,8 @@ class SearchableDropdownTraitTest extends SapphireTest
     public static function provideSearchRespectsSourceList(): array
     {
         return [
-            'single' => [SearchableDropdownField::class],
-            'multi' => [SearchableMultiDropdownField::class],
+            'single' => ['fieldClass' => SearchableDropdownField::class],
+            'multi' => ['fieldClass' => SearchableMultiDropdownField::class],
         ];
     }
 
@@ -132,22 +133,6 @@ class SearchableDropdownTraitTest extends SapphireTest
         $this->assertSame('Something', $field->getLabelField());
     }
 
-    #[DataProvider('provideGetValueArray')]
-    public function testGetValueArray(mixed $value, string|array $expected): void
-    {
-        if ($value === '<DataListValue>') {
-            $value = Team::get();
-            $ids = Team::get()->column('ID');
-            $expected = [$ids[0], $ids[1], $ids[2]];
-        } elseif ($value === '<DataObjectValue>') {
-            $value = Team::get()->first();
-            $expected = [$value->ID];
-        }
-        $field = new SearchableDropdownField('MyField', 'MyField', Team::get());
-        $field->setValue($value);
-        $this->assertSame($expected, $field->getValueArray());
-    }
-
     public static function provideGetValueArray(): array
     {
         return [
@@ -215,6 +200,22 @@ class SearchableDropdownTraitTest extends SapphireTest
                 'expected' => [],
             ],
         ];
+    }
+
+    #[DataProvider('provideGetValueArray')]
+    public function testGetValueArray(mixed $value, string|array $expected): void
+    {
+        if ($value === '<DataListValue>') {
+            $value = Team::get();
+            $ids = Team::get()->column('ID');
+            $expected = [$ids[0], $ids[1], $ids[2]];
+        } elseif ($value === '<DataObjectValue>') {
+            $value = Team::get()->first();
+            $expected = [$value->ID];
+        }
+        $field = new SearchableDropdownField('MyField', 'MyField', Team::get());
+        $field->setValue($value);
+        $this->assertSame($expected, $field->getValueArray());
     }
 
     public static function provideDataValue(): array
@@ -422,5 +423,23 @@ class SearchableDropdownTraitTest extends SapphireTest
         // Replace the member ID value with 0 to make the test more stable
         $body = preg_replace('/"value":[0-9]+/', '"value":0', $body);
         $this->assertSame($expected, $body);
+    }
+
+    public function testSaveIntoAPlainColumnStoresTheChosenID(): void
+    {
+        $team = new Team();
+        $field = new SearchableDropdownField('Region', 'Region', Team::get());
+        $field->setValue(7);
+        $field->saveInto($team);
+        $this->assertEquals(7, $team->Region);
+    }
+
+    public function testSaveIntoANameThatIsNoRelationOrColumnThrows(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Relation NotARelation does not exist');
+        $field = new SearchableDropdownField('NotARelation', 'NotARelation', Team::get());
+        $field->setValue(7);
+        $field->saveInto(new Team());
     }
 }

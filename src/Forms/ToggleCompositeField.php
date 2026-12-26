@@ -22,6 +22,8 @@ class ToggleCompositeField extends CompositeField
      */
     protected $headingLevel = 3;
 
+    protected $schemaComponent = 'ToggleCompositeField';
+
     /**
      * @inheritdoc
      *
@@ -34,6 +36,14 @@ class ToggleCompositeField extends CompositeField
         parent::__construct($children);
         $this->setName($name);
         $this->setTitle($title);
+    }
+
+    public function getSchemaDataDefaults()
+    {
+        $defaults = parent::getSchemaDataDefaults();
+        $defaults['data']['startClosed'] = $this->getStartClosed();
+        $defaults['data']['headingLevel'] = $this->getHeadingLevel();
+        return $defaults;
     }
 
     /**

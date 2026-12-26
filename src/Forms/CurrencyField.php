@@ -72,6 +72,13 @@ class CurrencyField extends TextField
         return parent::validate();
     }
 
+    public function getSchemaDataDefaults()
+    {
+        $defaults = parent::getSchemaDataDefaults();
+        $defaults['data']['currencySymbol'] = DBCurrency::config()->uninherited('currency_symbol');
+        return $defaults;
+    }
+
     public function getSchemaValidation()
     {
         $rules = parent::getSchemaValidation();

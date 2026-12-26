@@ -10,6 +10,8 @@ use SilverStripe\Forms\Schema\FormSchema;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
+use SilverStripe\Forms\SelectionGroup;
+use SilverStripe\Forms\SelectionGroup_Item;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\Forms\FormAction;
@@ -38,10 +40,27 @@ class FormSchemaTest extends SapphireTest
         $form = new Form(null, 'TestForm', new FieldList(), new FieldList());
         $formSchema = new FormSchema();
         $expected = json_decode(file_get_contents(__DIR__ . '/FormSchemaTest/testGetSchema.json') ?? '', true);
-
         $schema = $formSchema->getSchema($form);
         $this->assertIsArray($schema);
         $this->assertEquals($expected, $schema);
+    }
+
+    public static function provideGetSchemaException(): array
+    {
+        return [
+            'field with component' => [
+                'field' => '<HasComponent>',
+                'expectException' => false,
+            ],
+            'field with data type' => [
+                'field' => '<HasDataType>',
+                'expectException' => false,
+            ],
+            'field with neither' => [
+                'field' => '<None>',
+                'expectException' => true,
+            ],
+        ];
     }
 
     #[DataProvider('provideGetSchemaException')]
@@ -67,24 +86,6 @@ class FormSchemaTest extends SapphireTest
         $formSchema->getSchema($form);
     }
 
-    public static function provideGetSchemaException(): array
-    {
-        return [
-            [
-                'field' => '<HasComponent>',
-                'expectException' => false,
-            ],
-            [
-                'field' => '<HasDataType>',
-                'expectException' => false,
-            ],
-            [
-                'field' => '<None>',
-                'expectException' => true,
-            ],
-        ];
-    }
-
     public function testGetState()
     {
         $form = new Form(null, 'TestForm', new FieldList(), new FieldList());
@@ -103,7 +104,6 @@ class FormSchemaTest extends SapphireTest
             'messages' => [],
             'notifyUnsavedChanges' => false
         ];
-
         $state = $formSchema->getState($form);
         $this->assertIsArray($state);
         $this->assertEquals($expected, $state);
@@ -133,7 +133,6 @@ class FormSchemaTest extends SapphireTest
             ]],
             'notifyUnsavedChanges' => false
         ];
-
         $state = $formSchema->getState($form);
         $this->assertIsArray($state);
         $this->assertJsonStringEqualsJsonString(json_encode($expected), json_encode($state));
@@ -177,7 +176,6 @@ class FormSchemaTest extends SapphireTest
             'messages' => [],
             'notifyUnsavedChanges' => false
         ];
-
         $state = $formSchema->getState($form);
         $this->assertIsArray($state);
         $this->assertJsonStringEqualsJsonString(json_encode($expected), json_encode($state));
@@ -206,7 +204,6 @@ class FormSchemaTest extends SapphireTest
         $formSchema = new FormSchema();
         $expected = json_decode(file_get_contents(__DIR__ . '/FormSchemaTest/testGetNestedSchema.json') ?? '', true);
         $schema = $formSchema->getSchema($form);
-
         $this->assertIsArray($schema);
         $this->assertEquals($expected, $schema);
     }
@@ -243,7 +240,6 @@ class FormSchemaTest extends SapphireTest
         $formSchema = new FormSchema();
         $expected = json_decode(file_get_contents(__DIR__ . '/FormSchemaTest/testGetNestedState.json') ?? '', true);
         $state = $formSchema->getState($form);
-
         $this->assertIsArray($state);
         $this->assertEquals($expected, $state);
     }
@@ -264,6 +260,23 @@ class FormSchemaTest extends SapphireTest
             ],
             $schema['data']
         );
+    }
+
+    public function testGetStateHoldsTheFieldsOfASelectionGroupItem(): void
+    {
+        $group = new SelectionGroup('Delivery', [
+            new SelectionGroup_Item('post', TextField::create('PostCode'), 'By post'),
+            new SelectionGroup_Item('pickup', TextField::create('PickupStore'), 'Pick up'),
+        ], 'pickup');
+        $form = new Form(null, 'TestForm', new FieldList($group), new FieldList());
+        $form->loadDataFrom(['PostCode' => '6011', 'PickupStore' => 'Jig store']);
+        $values = [];
+        foreach ((new FormSchema())->getState($form)['fields'] as $state) {
+            $values[$state['name']] = $state['value'];
+        }
+        $this->assertSame('pickup', $values['Delivery']);
+        $this->assertSame('6011', $values['PostCode']);
+        $this->assertSame('Jig store', $values['PickupStore']);
     }
 
     public function testSchemaValidation()
