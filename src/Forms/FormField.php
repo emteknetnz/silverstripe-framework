@@ -2,6 +2,7 @@
 
 namespace SilverStripe\Forms;
 
+use InvalidArgumentException;
 use LogicException;
 use ReflectionClass;
 use SilverStripe\Control\Controller;
@@ -262,6 +263,11 @@ class FormField extends RequestHandler implements FieldValidationInterface
      * @var string
      */
     protected $schemaComponent;
+
+    /**
+     * The class the component registry looks up for this field. Null means the field's own class.
+     */
+    private ?string $registryClass = null;
 
     /**
      * Structured schema data representing the FormField.
@@ -1432,6 +1438,28 @@ class FormField extends RequestHandler implements FieldValidationInterface
     public function getSchemaComponent()
     {
         return $this->schemaComponent;
+    }
+
+    /**
+     * The class the component registry looks up for this field, by default the field's own class.
+     */
+    public function getRegistryClass(): string
+    {
+        return $this->registryClass ?? static::class;
+    }
+
+    /**
+     * Sets the class the component registry looks up for this field.
+     *
+     * @throws InvalidArgumentException If the class does not exist
+     */
+    public function setRegistryClass(string $class): static
+    {
+        if (!class_exists($class)) {
+            throw new InvalidArgumentException("The registry class $class is not a class");
+        }
+        $this->registryClass = $class;
+        return $this;
     }
 
     /**

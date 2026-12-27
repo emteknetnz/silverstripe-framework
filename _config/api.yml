@@ -12,10 +12,12 @@ SilverStripe\Admin\Api\Operations\OperationRegistry:
       classes: [SilverStripe\Security\Member]
       can: canEdit
       handler: SilverStripe\Admin\Api\Operations\ChangePasswordHandler
+      batch: false
     - name: set-password
       classes: [SilverStripe\Security\Member]
       can: canEdit
       handler: SilverStripe\Admin\Api\Operations\SetPasswordHandler
+      batch: false
     - name: unlock
       classes: [SilverStripe\Security\Member]
       can: canEdit

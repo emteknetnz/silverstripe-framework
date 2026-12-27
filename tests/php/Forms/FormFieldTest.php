@@ -110,18 +110,14 @@ class FormFieldTest extends SapphireTest
     public function testDefaultClasses()
     {
         Config::nest();
-
         FormField::config()->merge(
             'default_classes',
             [
                 'class1',
             ]
         );
-
         $field = new FormField('MyField');
-
-        $this->assertStringContainsString('class1', $field->extraClass(), 'Class list does not contain expected class');
-
+        $this->assertStringContainsString('class1', $field->extraClass());
         FormField::config()->merge(
             'default_classes',
             [
@@ -129,39 +125,28 @@ class FormFieldTest extends SapphireTest
                 'class2',
             ]
         );
-
         $field = new FormField('MyField');
-
-        $this->assertStringContainsString('class1 class2', $field->extraClass(), 'Class list does not contain expected class');
-
+        $this->assertStringContainsString('class1 class2', $field->extraClass());
         FormField::config()->merge(
             'default_classes',
             [
                 'class3',
             ]
         );
-
         $field = new FormField('MyField');
-
-        $this->assertStringContainsString('class3', $field->extraClass(), 'Class list does not contain expected class');
-
+        $this->assertStringContainsString('class3', $field->extraClass());
         $field->removeExtraClass('class3');
-
-        $this->assertStringNotContainsString('class3', $field->extraClass(), 'Class list contains unexpected class');
-
+        $this->assertStringNotContainsString('class3', $field->extraClass());
         TextField::config()->merge(
             'default_classes',
             [
                 'textfield-class',
             ]
         );
-
         $field = new TextField('MyField');
-
         //check default classes inherit
-        $this->assertStringContainsString('class3', $field->extraClass(), 'Class list does not contain inherited class');
-        $this->assertStringContainsString('textfield-class', $field->extraClass(), 'Class list does not contain expected class');
-
+        $this->assertStringContainsString('class3', $field->extraClass());
+        $this->assertStringContainsString('textfield-class', $field->extraClass());
         Config::unnest();
     }
 
@@ -250,31 +235,22 @@ class FormFieldTest extends SapphireTest
     public function testAttributesHTML()
     {
         $field = new FormField('MyField');
-
         $field->setAttribute('foo', 'bar');
         $this->assertStringContainsString('foo="bar"', $field->getAttributesHTML());
-
         $field->setAttribute('foo', null);
         $this->assertStringNotContainsString('foo=', $field->getAttributesHTML());
-
         $field->setAttribute('foo', '');
         $this->assertStringNotContainsString('foo=', $field->getAttributesHTML());
-
         $field->setAttribute('foo', false);
         $this->assertStringNotContainsString('foo=', $field->getAttributesHTML());
-
         $field->setAttribute('foo', true);
         $this->assertStringContainsString('foo="foo"', $field->getAttributesHTML());
-
         $field->setAttribute('foo', 'false');
         $this->assertStringContainsString('foo="false"', $field->getAttributesHTML());
-
         $field->setAttribute('foo', 'true');
         $this->assertStringContainsString('foo="true"', $field->getAttributesHTML());
-
         $field->setAttribute('foo', 0);
         $this->assertStringContainsString('foo="0"', $field->getAttributesHTML());
-
         $field->setAttribute('one', 1);
         $field->setAttribute('two', 2);
         $field->setAttribute('three', 3);
@@ -286,45 +262,49 @@ class FormFieldTest extends SapphireTest
     /**
      * Covering all potential inputs for Convert::raw2xml
      */
-    public static function escapeHtmlDataProvider()
+    public static function provideGetAttributesEscapeHtml(): array
     {
         return [
-            ['<html>'],
-            [['<html>']],
-            [['<html>' => '<html>']]
+            'string' => [
+                'value' => '<html>',
+            ],
+            'array-value' => [
+                'value' => ['<html>'],
+            ],
+            'array-key' => [
+                'value' => ['<html>' => '<html>'],
+            ],
         ];
     }
 
-    /**
-     **/
-    #[DataProvider('escapeHtmlDataProvider')]
+    #[DataProvider('provideGetAttributesEscapeHtml')]
     public function testGetAttributesEscapeHtml($value)
     {
         $key = bin2hex(random_bytes(4));
-
         if (is_scalar($value)) {
             $field = new FormField('<html>', '<html>', '<html>');
             $field->setAttribute($value, $key);
             $html = $field->getAttributesHTML();
             $this->assertFalse(strpos($html ?? '', '<html>'));
         }
-
         $field = new FormField('<html>', '<html>', '<html>');
         $field->setAttribute($key, $value);
         $html = $field->getAttributesHTML();
-
         $this->assertFalse(strpos($html ?? '', '<html>'));
     }
 
-    #[DataProvider('escapeHtmlDataProvider')]
+    public static function provideDebugEscapeHtml(): array
+    {
+        return static::provideGetAttributesEscapeHtml();
+    }
+
+    #[DataProvider('provideDebugEscapeHtml')]
     public function testDebugEscapeHtml($value)
     {
         $field = new FormField('<html>', '<html>', '<html>');
         $field->setAttribute('<html>', $value);
         $field->setMessage('<html>', null, ValidationResult::CAST_HTML);
-
         $html = $field->debug();
-
         $this->assertFalse(strpos($html ?? '', '<html>'));
     }
 
@@ -369,7 +349,6 @@ class FormFieldTest extends SapphireTest
             if (is_a($fieldClass, CompositeField::class, true)) {
                 continue;
             }
-
             $fieldName = $reflectionClass->getShortName() . '_instance';
             /** @var FormField $instance */
             if ($fieldClass = NullableField::class) {
@@ -381,17 +360,14 @@ class FormFieldTest extends SapphireTest
             $readonlyInstance = $instance->performReadonlyTransformation();
             $this->assertEquals(
                 $isReadonlyBefore,
-                $instance->isReadonly(),
-                "FormField class {$fieldClass} retains its readonly state after calling performReadonlyTransformation()"
+                $instance->isReadonly()
             );
             $this->assertTrue(
-                $readonlyInstance->isReadonly(),
-                "FormField class {$fieldClass} returns a valid readonly representation as of isReadonly()"
+                $readonlyInstance->isReadonly()
             );
             $this->assertNotSame(
                 $readonlyInstance,
-                $instance,
-                "FormField class {$fieldClass} returns a valid cloned readonly representation"
+                $instance
             );
         }
     }
@@ -411,7 +387,6 @@ class FormFieldTest extends SapphireTest
             if (is_a($fieldClass, CompositeField::class, true)) {
                 continue;
             }
-
             $fieldName = $reflectionClass->getShortName() . '_instance';
             /** @var FormField $instance */
             if ($fieldClass = NullableField::class) {
@@ -419,22 +394,18 @@ class FormFieldTest extends SapphireTest
             } else {
                 $instance = new $fieldClass($fieldName);
             }
-
             $isDisabledBefore = $instance->isDisabled();
             $disabledInstance = $instance->performDisabledTransformation();
             $this->assertEquals(
                 $isDisabledBefore,
-                $instance->isDisabled(),
-                "FormField class {$fieldClass} retains its disabled state after calling performDisabledTransformation()"
+                $instance->isDisabled()
             );
             $this->assertTrue(
-                $disabledInstance->isDisabled(),
-                "FormField class {$fieldClass} returns a valid disabled representation as of isDisabled()"
+                $disabledInstance->isDisabled()
             );
             $this->assertNotSame(
                 $disabledInstance,
-                $instance,
-                "FormField class {$fieldClass} returns a valid cloned disabled representation"
+                $instance
             );
         }
     }
@@ -485,7 +456,6 @@ class FormFieldTest extends SapphireTest
         $field = new FormField('MyField');
         $schema = $field->getSchemaData();
         $this->assertEquals('MyField', $schema['name']);
-
         // Make sure the schema data is up-to-date with object properties.
         $field->setName('UpdatedField');
         $schema = $field->getSchemaData();
@@ -495,12 +465,10 @@ class FormFieldTest extends SapphireTest
     public function testSetSchemaData()
     {
         $field = new FormField('MyField');
-
         // Make sure the user can update values.
         $field->setSchemaData(['name' => 'MyUpdatedField']);
         $schema = $field->getSchemaData();
         $this->assertEquals($schema['name'], 'MyUpdatedField');
-
         // Make user the user can't define custom keys on the schema.
         $field = $field->setSchemaData(['myCustomKey' => 'yolo']);
         $schema = $field->getSchemaData();
@@ -518,12 +486,10 @@ class FormFieldTest extends SapphireTest
     public function testSetSchemaState()
     {
         $field = new FormField('MyField');
-
         // Make sure the user can update values.
         $field->setSchemaState(['value' => 'My custom value']);
         $schema = $field->getSchemaState();
         $this->assertEquals($schema['value'], 'My custom value');
-
         // Make user the user can't define custom keys on the schema.
         $field->setSchemaState(['myCustomKey' => 'yolo']);
         $schema = $field->getSchemaState();
@@ -550,23 +516,19 @@ class FormFieldTest extends SapphireTest
         $field->setMaxLength(5);
         $form = new Form(null, 'test', new FieldList($field), new FieldList());
         $form->disableSecurityToken();
-
         $field->setValue('IAmLongerThan5Characters');
         $result = $field->validate();
         $this->assertFalse($result->isValid());
-
         // Call extension method in FieldValidationExtension
         $field->setExcludeFromValidation(true);
         $result = $field->validate();
         $this->assertTrue($result->isValid());
-
         // Call extension methods in FieldValidationExtension
         $field->setValue('1234');
         $field->setExcludeFromValidation(false);
         $field->setTriggerTestValidationError(true);
         $result = $field->validate();
         $this->assertFalse($result->isValid());
-
         // Ensure messages set via updateValidationResult() propagate through to form fields after validation
         $form->validate();
         $schema = $field->getSchemaState();
@@ -587,7 +549,6 @@ class FormFieldTest extends SapphireTest
             if ($reflection->isAbstract() || is_a($formFieldClass, TestOnly::class, true)) {
                 continue;
             }
-
             // Create appropriate constructor arguments for the form field class. These don't have to be offer realistic
             // data, they just need to ensure we can construct the field and call ->validate() on it
             switch ($formFieldClass) {
@@ -615,6 +576,7 @@ class FormFieldTest extends SapphireTest
                     break;
                 case PermissionCheckboxSetField::class:
                 case PermissionCheckboxSetField_Readonly::class:
+                case \SilverStripe\Admin\Api\Fields\PermissionCodesField::class:
                     $args = ['Test', 'Test', Permission::class, 'Test'];
                     break;
                 case SelectionGroup::class:
@@ -681,7 +643,7 @@ class FormFieldTest extends SapphireTest
             } elseif ($formFieldClass === WildcardDomainField::class) {
                 $field->setValue('*');
             }
-            $this->assertTrue($field->validate()->isValid(), "$formFieldClass should be valid");
+            $this->assertTrue($field->validate()->isValid());
         }
     }
 
@@ -743,7 +705,12 @@ class FormFieldTest extends SapphireTest
         $this->assertEquals('My value', $field->getValue());
     }
 
-    #[DataProvider('provideSetSubmittedValue')]
+    public static function provideSetValue(): array
+    {
+        return static::provideSetSubmittedValue();
+    }
+
+    #[DataProvider('provideSetValue')]
     public function testSetValue(mixed $value, mixed $expected): void
     {
         // Uses the same DataProvider as testSetSubmittedValue()
@@ -758,7 +725,6 @@ class FormFieldTest extends SapphireTest
     {
         $field = new FormField('Test');
         $field->addExtraClass('foo BAr cool-banana');
-
         $this->assertTrue($field->hasClass('foo'));
         $this->assertTrue($field->hasClass('bAr'));
         $this->assertFalse($field->hasClass('banana'));
@@ -781,31 +747,52 @@ class FormFieldTest extends SapphireTest
         $field->Link('bar');
     }
 
+    public static function provideNameToLabel(): array
+    {
+        return [
+            'simple' => [
+                'name' => 'TotalAmount',
+                'expected' => 'Total amount',
+            ],
+            'relation-pascal-case' => [
+                'name' => 'Organisation.ZipCode',
+                'expected' => 'Organisation zip code',
+            ],
+            'relation-camel-case' => [
+                'name' => 'Organisation.zipCode',
+                'expected' => 'Organisation zip code',
+            ],
+            'pascal-case' => [
+                'name' => 'FooBarBaz',
+                'expected' => 'Foo bar baz',
+            ],
+            'leading-acronym' => [
+                'name' => 'URLSegment',
+                'expected' => 'URL segment',
+            ],
+            'only-caps' => [
+                'name' => 'ONLYCAPS',
+                'expected' => 'ONLYCAPS',
+            ],
+            'only-lower' => [
+                'name' => 'onlylower',
+                'expected' => 'Onlylower',
+            ],
+            'trailing-acronym' => [
+                'name' => 'SpecialURL',
+                'expected' => 'Special URL',
+            ],
+        ];
+    }
+
     /**
      * @param string $name
      * @param string $expected
      */
-    #[DataProvider('nameToLabelProvider')]
+    #[DataProvider('provideNameToLabel')]
     public function testNameToLabel($name, $expected)
     {
         $this->assertSame($expected, FormField::name_to_label($name));
-    }
-
-    /**
-     * @return array[]
-     */
-    public static function nameToLabelProvider()
-    {
-        return [
-            ['TotalAmount', 'Total amount'],
-            ['Organisation.ZipCode', 'Organisation zip code'],
-            ['Organisation.zipCode', 'Organisation zip code'],
-            ['FooBarBaz', 'Foo bar baz'],
-            ['URLSegment', 'URL segment'],
-            ['ONLYCAPS', 'ONLYCAPS'],
-            ['onlylower', 'Onlylower'],
-            ['SpecialURL', 'Special URL'],
-        ];
     }
 
     public function testGetSetTitleTip()
@@ -837,7 +824,7 @@ class FormFieldTest extends SapphireTest
                     break;
                 }
             }
-            $this->assertTrue($found, $class);
+            $this->assertTrue($found);
         }
     }
 
@@ -989,7 +976,7 @@ class FormFieldTest extends SapphireTest
             $method = new ReflectionMethod($class, 'getFieldValidators');
             $config = $method->invoke($field);
             $actual = array_map('get_class', $config);
-            $this->assertSame($expected, $actual, $class);
+            $this->assertSame($expected, $actual);
             $count++;
         }
         // Assert that we have tested all classes e.g. namespace wasn't changed, no new classes were added
@@ -1047,5 +1034,26 @@ class FormFieldTest extends SapphireTest
             $classes[] = $class;
         }
         return $classes;
+    }
+
+    public function testGetRegistryClassDefaultsToTheOwnClass(): void
+    {
+        $this->assertSame(TextField::class, TextField::create('A')->getRegistryClass());
+        $this->assertSame(CheckboxField::class, CheckboxField::create('B')->getRegistryClass());
+    }
+
+    public function testSetRegistryClassSetsTheClassAndReturnsTheField(): void
+    {
+        $field = TextField::create('A');
+        $result = $field->setRegistryClass(CheckboxField::class);
+        $this->assertSame($field, $result);
+        $this->assertSame(CheckboxField::class, $field->getRegistryClass());
+    }
+
+    public function testSetRegistryClassWithAValueThatIsNotAClassThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('App\NoSuch\MissingField');
+        TextField::create('A')->setRegistryClass('App\NoSuch\MissingField');
     }
 }
