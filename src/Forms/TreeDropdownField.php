@@ -762,8 +762,7 @@ class TreeDropdownField extends FormField implements HasOneRelationFieldInterfac
 
     /**
      * Populate $this->searchIds with the IDs of the pages matching the searched parameter and their parents.
-     * Reverse-constructs the tree starting from the leaves. Initially taken from CMSSiteTreeFilter, but modified
-     * with pluggable search function.
+     * Reverse-constructs the tree starting from the leaves, with a pluggable search function.
      */
     protected function populateIDs()
     {
