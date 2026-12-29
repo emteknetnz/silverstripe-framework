@@ -321,7 +321,7 @@ abstract class HTMLEditorConfig
         $configs = [];
 
         foreach (HTMLEditorConfig::$configs as $identifier => $config) {
-            $configs[$identifier] = $config->getOption('friendly_name');
+            $configs[$identifier] = $config->getOption('friendly_name') ?: $identifier;
         }
 
         return $configs;
@@ -462,7 +462,6 @@ abstract class HTMLEditorConfig
     {
         return [
             'attributes' => $this->getAttributes(),
-            'editorjs' => null,
         ];
     }
 
