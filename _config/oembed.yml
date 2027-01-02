@@ -6,6 +6,9 @@ SilverStripe\Core\Injector\Injector:
     class: SilverStripe\View\Embed\EmbedContainer
   Psr\Http\Client\ClientInterface.oembed:
     class: GuzzleHttp\Client
+    constructor:
+      - timeout: 5
+        connect_timeout: 3
   Embed\Http\Crawler:
     constructor:
       - '%$Psr\Http\Client\ClientInterface.oembed'
